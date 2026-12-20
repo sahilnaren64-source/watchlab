@@ -104,6 +104,7 @@ Options:
 
 | Flag | Meaning |
 | --- | --- |
+| `--file PATH` | append a UTF-8 watchlist after positional addresses for balance or validate. Use `--file -` or a bare `-` for standard input. |
 | `--json` | machine-readable output |
 | `--chain {bitcoin,ethereum,solana}` | require a chain instead of detecting it |
 | `--provider NAME` | use only one provider (see `watchlab providers`) |
@@ -111,6 +112,10 @@ Options:
 | `--retries N` | retries for transient failures, default 2 |
 | `--cache-ttl SECONDS` | reuse a balance for this long, default 60 |
 | `--no-cache` | ignore and do not fill the cache |
+
+Use one public address per line. Blank lines and lines starting with `#` after
+trimming whitespace are skipped. For example, `watchlab validate --file watchlist.txt`
+checks a file offline. Refused lines are never printed.
 
 The JSON output from `watchlab --json` and `watchlab validate --json` follows the
 [JSON Schema](docs/schema.json).
