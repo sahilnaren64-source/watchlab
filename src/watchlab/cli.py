@@ -16,6 +16,7 @@ from .endpoints import overrides
 from .guard import KeyMaterialRefused, join_word_runs, shown
 from .http import printable
 from .providers import format_amount
+from .providers.bitcoin import split_credentials
 
 TRUST = "A custom endpoint is trusted for the numbers it returns."
 
@@ -273,6 +274,18 @@ def _client(args: argparse.Namespace) -> Client:
     )
 
 
+def _shown_url(url: str) -> str:
+    """A custom endpoint as it may be printed: no core+/esplora+ prefix, no password."""
+    return split_credentials(url.removeprefix(CORE_PREFIX).removeprefix(ESPLORA_PREFIX))[0]
+
+
+def _custom_sources(args: argparse.Namespace) -> dict[tuple[str, str], str]:
+    """(chain, provider name) -> printable URL, for every endpoint the user configured."""
+    return {
+        (chain, name): _shown_url(url) for chain, items in _endpoints(args).items() for name, url in items
+    }
+
+
 def _endpoints(args: argparse.Namespace) -> dict[str, list[tuple[str, str]]]:
     """WATCHLAB_<CHAIN>_ENDPOINTS settings, then --rpc, which wins for its chain."""
     endpoints = {chain: list(items) for chain, items in getattr(args, "endpoints", {}).items()}
@@ -291,11 +304,7 @@ def _run_balance(args: argparse.Namespace) -> int:
         provider=args.provider,
         use_cache=not args.no_cache,
     )
-    sources = {
-        (chain, name): url
-        for chain, endpoints in args.endpoints.items()
-        for name, url in endpoints
-    }
+    sources = _custom_sources(args)
     urls = [
         sources.get((item.balance.chain, item.balance.provider)) if item.balance else None
         for item in lookups
@@ -379,11 +388,15 @@ def _run_history(args: argparse.Namespace) -> int:
             print(f"{printable(shown(args.address), 120)}: {exc}")
         return 1
 
+    url = _custom_sources(args).get((history.chain, history.provider))
     if args.json:
-        print(json.dumps({**history.to_dict(), "ok": True}, indent=2))
+        extra = {"endpoint": url, "notice": TRUST} if url else {}
+        print(json.dumps({**history.to_dict(), **extra, "ok": True}, indent=2))
         return 0
     print(f"{history.chain}  {history.address}")
-    print(f"source: {history.source} ({history.provider})")
+    print(f"source: {history.source} ({history.provider}{', ' + url if url else ''})")
+    if url:
+        print(TRUST)
     print(f"covers: {history.coverage}")
     if not history.items:
         print("nothing in that range")

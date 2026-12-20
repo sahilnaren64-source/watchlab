@@ -118,8 +118,13 @@ The command exits 0 only when every address produced a balance.
 
 ## Custom endpoints in the CLI
 
-Set `WATCHLAB_BITCOIN_ENDPOINTS`, `WATCHLAB_ETHEREUM_ENDPOINTS` or
-`WATCHLAB_SOLANA_ENDPOINTS` to replace that chain's default providers.
+Set `WATCHLAB_<CHAIN>_ENDPOINTS` to replace that chain's default providers,
+for any chain in the table: `WATCHLAB_BITCOIN_ENDPOINTS`,
+`WATCHLAB_ETHEREUM_ENDPOINTS`, `WATCHLAB_BNB_ENDPOINTS`,
+`WATCHLAB_POLYGON_ENDPOINTS`, `WATCHLAB_ARBITRUM_ENDPOINTS`,
+`WATCHLAB_BASE_ENDPOINTS`, `WATCHLAB_OPTIMISM_ENDPOINTS`,
+`WATCHLAB_AVALANCHE_ENDPOINTS` and `WATCHLAB_SOLANA_ENDPOINTS`. For Bitcoin
+these are Esplora servers; EVM endpoints still go through the chain-ID check.
 For example, to try two local Esplora servers in order:
 
 ```sh
@@ -133,7 +138,14 @@ accepted. Prefer HTTPS outside localhost. Use public URLs without user
 credentials, query strings or fragments. Never put secrets in the path.
 Unset the variable to restore the defaults. Validation stays offline.
 
+`--rpc CHAIN=URL` on the command line wins over the setting for its chain. It
+is the way to reach a Bitcoin Core node, and the one place a URL may carry a
+user and password: they move into an `Authorization` header and the URL is
+shown without them.
+
 The endpoint receives the addresses you look up and is trusted for the
 numbers it returns. Each successful custom balance shows its configured
 URL alongside the provider, even with `--quiet`. JSON includes
-`balance.endpoint` for these rows and one top-level `notice` per report.
+`balance.endpoint` for these rows and one top-level `notice` per report. The
+same holds for `--rpc` endpoints and for `watchlab history`, whose JSON gains
+`endpoint` and `notice` when the answer came from a configured endpoint.
