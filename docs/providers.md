@@ -139,9 +139,34 @@ credentials, query strings or fragments. Never put secrets in the path.
 Unset the variable to restore the defaults. Validation stays offline.
 
 `--rpc CHAIN=URL` on the command line wins over the setting for its chain. It
-is the way to reach a Bitcoin Core node, and the one place a URL may carry a
-user and password: they move into an `Authorization` header and the URL is
-shown without them.
+is the way to reach a Bitcoin Core node.
+
+## Credentials for your own node
+
+A URL never carries a password, here or in `--rpc`: it would end up in your
+shell history and in the process list, where anyone on the machine can read it.
+A URL with a username or password in it is refused, by name, with the two
+variables to use instead. Two variables supply the credential, one per chain:
+
+```sh
+# The secret itself, as user:password.
+export WATCHLAB_BITCOIN_RPC_AUTH='rpcuser:rpcpassword'
+
+# Or a file that holds it, which is the shape Bitcoin Core's cookie already has.
+export WATCHLAB_BITCOIN_RPC_COOKIE="$HOME/.bitcoin/.cookie"
+
+watchlab --rpc bitcoin=http://127.0.0.1:8332 bc1q...
+```
+
+`WATCHLAB_<CHAIN>_RPC_AUTH` and `WATCHLAB_<CHAIN>_RPC_COOKIE` work for every
+chain in the table, so `WATCHLAB_ETHEREUM_RPC_COOKIE` reads a file holding the
+credential for an Ethereum node you run. Set only one of the two for a chain;
+both is a usage error. The tool reads the value, sends it as an `Authorization`
+header to that chain's node, and prints one line saying which chain it applied
+to and which variable it came from, on stderr. The credential itself is never
+printed: not in the table, not in `--json`, not in an error message. JSON gains
+`"auth": {"bitcoin": "WATCHLAB_BITCOIN_RPC_AUTH"}` so a script can see that a
+credential was used without seeing it.
 
 The endpoint receives the addresses you look up and is trusted for the
 numbers it returns. Each successful custom balance shows its configured

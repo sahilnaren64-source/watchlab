@@ -8,7 +8,9 @@
     "results"
   ],
   "properties": {
-    "notice": { "type": "string" },
+    "notice": {
+      "type": "string"
+    },
     "results": {
       "type": "array",
       "items": {
@@ -89,7 +91,9 @@
                       "null"
                     ]
                   },
-                  "endpoint": { "type": "string" },
+                  "endpoint": {
+                    "type": "string"
+                  },
                   "provider": {
                     "type": "string"
                   },
@@ -216,6 +220,13 @@
             "additionalProperties": false
           }
         ]
+      }
+    },
+    "auth": {
+      "type": "object",
+      "description": "Chain -> the variable a credential for its node came from. Never the credential.",
+      "additionalProperties": {
+        "type": "string"
       }
     }
   },
