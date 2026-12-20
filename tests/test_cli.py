@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
+from jsonschema import validate as validate_schema
 from support import (
     FakeClock,
     FakeTransport,
@@ -19,6 +21,14 @@ from watchlab.http import Response
 BTC = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
 ETH = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
 SEED = " ".join(["abandon"] * 11 + ["about"])
+
+
+SCHEMA_PATH = Path(__file__).parents[1] / "docs" / "schema.json"
+
+
+def assert_json_schema(payload: dict[str, object]) -> None:
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    validate_schema(instance=payload, schema=schema)
 
 
 def recorded(name: str, url: str) -> Response:
@@ -80,6 +90,7 @@ def test_balance_json(offline: FakeTransport, capsys: pytest.CaptureFixture[str]
     assert result["balance"]["amount"] == 5788500744
     assert result["balance"]["formatted"] == "57.88500744"
     assert result["balance"]["provider"] == "blockstream"
+    assert_json_schema(payload)
 
 
 def test_unavailable_balance_exits_nonzero(
@@ -123,6 +134,48 @@ def test_validate_json(capsys: pytest.CaptureFixture[str]) -> None:
     payload = json.loads(capsys.readouterr().out)
     assert payload["results"][0]["valid"] is True
     assert payload["results"][0]["address"] == BTC
+    assert_json_schema(payload)
+
+
+
+def test_balance_json_invalid_result_matches_schema(
+    offline: FakeTransport, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["--json", "nope"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert_json_schema(payload)
+
+
+def test_balance_json_refused_result_matches_schema_and_hides_input(
+    offline: FakeTransport, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["--json", SEED]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    result = payload["results"][0]
+    assert result["refused"] is True
+    assert "input" not in result
+    assert "abandon" not in json.dumps(payload)
+    assert_json_schema(payload)
+
+
+def test_validate_json_invalid_result_matches_schema(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["validate", "--json", "nope"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert_json_schema(payload)
+
+
+def test_validate_json_refused_result_matches_schema_and_hides_input(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["validate", "--json", SEED]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    result = payload["results"][0]
+    assert result["refused"] is True
+    assert "input" not in result
+    assert "abandon" not in json.dumps(payload)
+    assert_json_schema(payload)
 
 
 def test_providers_listing(capsys: pytest.CaptureFixture[str]) -> None:

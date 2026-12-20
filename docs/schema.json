@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/simomistralii/watchlab/blob/main/docs/schema.json",
+  "title": "watchlab CLI JSON output",
+  "description": "Output from the balance and validate commands when --json is used.",
+  "type": "object",
+  "required": [
+    "results"
+  ],
+  "properties": {
+    "results": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "title": "Successful balance result",
+            "type": "object",
+            "required": [
+              "input",
+              "address",
+              "chain",
+              "kind",
+              "network",
+              "balance",
+              "ok"
+            ],
+            "properties": {
+              "input": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "chain": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "network": {
+                "type": "string"
+              },
+              "balance": {
+                "type": "object",
+                "required": [
+                  "address",
+                  "chain",
+                  "amount",
+                  "unit",
+                  "decimals",
+                  "formatted",
+                  "unconfirmed",
+                  "unconfirmed_formatted",
+                  "provider",
+                  "observed_at",
+                  "height",
+                  "cached"
+                ],
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  },
+                  "chain": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "integer"
+                  },
+                  "unit": {
+                    "type": "string"
+                  },
+                  "decimals": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "formatted": {
+                    "type": "string"
+                  },
+                  "unconfirmed": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "unconfirmed_formatted": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "provider": {
+                    "type": "string"
+                  },
+                  "observed_at": {
+                    "type": "string"
+                  },
+                  "height": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "cached": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "ok": {
+                "const": true
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "title": "Balance error result",
+            "type": "object",
+            "required": [
+              "input",
+              "error",
+              "ok"
+            ],
+            "properties": {
+              "input": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "chain": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "network": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              },
+              "ok": {
+                "const": false
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "title": "Refused input result",
+            "description": "Refused key material is deliberately omitted from the output.",
+            "type": "object",
+            "required": [
+              "refused",
+              "reason"
+            ],
+            "properties": {
+              "refused": {
+                "const": true
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "title": "Valid address result",
+            "type": "object",
+            "required": [
+              "address",
+              "chain",
+              "kind",
+              "network",
+              "valid"
+            ],
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "chain": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "network": {
+                "type": "string"
+              },
+              "valid": {
+                "const": true
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "title": "Invalid address result",
+            "type": "object",
+            "required": [
+              "input",
+              "valid",
+              "error"
+            ],
+            "properties": {
+              "input": {
+                "type": "string"
+              },
+              "valid": {
+                "const": false
+              },
+              "error": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}
