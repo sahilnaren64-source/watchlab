@@ -49,6 +49,7 @@ def _parser(command: str) -> argparse.ArgumentParser:
         )
         parser.add_argument("--json", action="store_true", help="machine-readable output")
     if command == "balance":
+        parser.add_argument("--quiet", action="store_true", help="suppress the public endpoint note")
         parser.add_argument(
             "--provider",
             help="use only this provider (see `watchlab providers`)",
@@ -143,7 +144,8 @@ def _run_balance(args: argparse.Namespace) -> int:
         print(json.dumps({"results": [item.to_dict() for item in lookups]}, indent=2))
     else:
         print(_table(("CHAIN", "KIND", "ADDRESS", "BALANCE", "PROVIDER"), _balance_rows(lookups)))
-        print(NOTE, file=sys.stderr)
+        if not args.quiet:
+            print(NOTE, file=sys.stderr)
     return 0 if all(item.ok for item in lookups) else 1
 
 

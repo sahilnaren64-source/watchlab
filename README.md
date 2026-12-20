@@ -115,6 +115,8 @@ Options:
 Exit codes: `0` every address produced a balance, `1` something was refused,
 invalid or unavailable, `2` usage error.
 
+Use `watchlab balance --quiet ADDRESS` to suppress the public-endpoint note on stderr.
+
 ## Library
 
 ```python

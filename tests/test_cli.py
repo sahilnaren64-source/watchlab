@@ -137,3 +137,16 @@ def test_providers_json(capsys: pytest.CaptureFixture[str]) -> None:
     payload = json.loads(capsys.readouterr().out)
     chains = {item["chain"] for item in payload["providers"]}
     assert chains == {"bitcoin", "ethereum", "solana"}
+
+
+def test_balance_quiet_only_suppresses_the_note(offline, capsys):
+    address = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"
+    status = cli.main(["balance", address])
+    normal = capsys.readouterr()
+    assert cli.NOTE in normal.err
+    assert cli.main(["balance", "--quiet", address]) == status
+    quiet = capsys.readouterr()
+    assert quiet.out == normal.out
+    assert quiet.err == ""
+    assert cli.main(["balance", "--json", "--quiet", address]) == status
+    assert json.loads(capsys.readouterr().out)["results"]
