@@ -8,8 +8,10 @@ import math
 import sys
 from collections.abc import Iterable, Sequence
 from typing import Any
+from urllib.parse import urlsplit
 
 from . import __version__
+from . import auth as auth_settings
 from . import chains as chain_table
 from .client import CORE_PREFIX, DEFAULT_ENDPOINTS, ESPLORA_PREFIX, BalanceUnavailable, Client, Lookup
 from .endpoints import overrides
@@ -92,6 +94,13 @@ def _rpc(text: str) -> tuple[str, str]:
     bare = url.removeprefix(ESPLORA_PREFIX)
     if not bare.startswith(("http://", "https://")):
         raise argparse.ArgumentTypeError(f"the URL for {name} must start with http:// or https://")
+    split = urlsplit(bare)
+    if split.username is not None or split.password is not None:
+        raise argparse.ArgumentTypeError(
+            f"the URL for {name} must not contain a username or password: it would end up in your shell "
+            f"history and in the process list. Set WATCHLAB_{name.upper()}_RPC_AUTH, or "
+            f"WATCHLAB_{name.upper()}_RPC_COOKIE to a file holding user:password"
+        )
     if chain_table.SPECS[name].family == chain_table.BITCOIN_FAMILY and not url.startswith(ESPLORA_PREFIX):
         # A plain URL for Bitcoin is a Bitcoin Core node; esplora+URL is an Esplora you run.
         url = CORE_PREFIX + url
@@ -268,6 +277,7 @@ def _client(args: argparse.Namespace) -> Client:
     """
     return Client(
         endpoints=_endpoints(args),
+        auth={chain: item.header for chain, item in getattr(args, "auth", {}).items()},
         timeout=args.timeout,
         max_retries=args.retries,
         cache_ttl=getattr(args, "cache_ttl", 60.0),
@@ -317,6 +327,8 @@ def _run_balance(args: argparse.Namespace) -> int:
         payload: dict[str, Any] = {"results": results}
         if any(urls):
             payload["notice"] = TRUST
+        if args.auth:
+            payload["auth"] = {chain: item.source for chain, item in sorted(args.auth.items())}
         print(json.dumps(payload, indent=2))
     else:
         rows = _balance_rows(lookups)
@@ -495,8 +507,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_validate(args)
     try:
         args.endpoints = overrides()
+        args.auth = auth_settings.resolve(chain_table.ALL_CHAINS)
     except ValueError as error:
         parser.error(str(error))
+    for chain, item in sorted(args.auth.items()):
+        print(f"Authentication for {chain} read from {item.source}.", file=sys.stderr)
     if command == "history":
         return _run_history(args)
     if command == "providers":

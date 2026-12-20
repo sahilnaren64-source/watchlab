@@ -93,27 +93,39 @@ class Lookup:
         return payload
 
 
-def _provider(chain: str, name: str, url: str, http: HttpClient) -> Provider:
+def _provider(chain: str, name: str, url: str, http: HttpClient, auth: str | None = None) -> Provider:
     spec = chain_table.SPECS[chain]
     if spec.family == chain_table.BITCOIN_FAMILY:
         if url.startswith(CORE_PREFIX):
-            return BitcoinCoreProvider(name, url.removeprefix(CORE_PREFIX), http)
+            return BitcoinCoreProvider(name, url.removeprefix(CORE_PREFIX), http, headers=_auth_headers(auth))
         return EsploraProvider(name, url.removeprefix(ESPLORA_PREFIX), http)
     clean, headers = split_credentials(url)
+    if auth:
+        headers = {**headers, "Authorization": auth}
     if spec.family == chain_table.EVM_FAMILY:
         return EvmProvider(name, clean, http, spec, headers=headers or None)
     return SolanaProvider(name, clean, http, spec, headers=headers or None)
 
 
-def _build_providers(http: HttpClient, endpoints: Endpoints) -> dict[str, list[Provider]]:
+def _auth_headers(auth: str | None) -> dict[str, str] | None:
+    return {"Authorization": auth} if auth else None
+
+
+def _build_providers(
+    http: HttpClient, endpoints: Endpoints, auth: Mapping[str, str] | None = None
+) -> dict[str, list[Provider]]:
     merged: dict[str, Sequence[tuple[str, str]]] = dict(DEFAULT_ENDPOINTS)
     for chain, items in endpoints.items():
         name = chain_table.canonical(chain)
         if name is None:
             raise ValueError(f"unknown chain {chain!r} in endpoints")
         merged[name] = items
+    credentials = dict(auth or {})
     return {
-        chain: [_provider(chain, name, url, http) for name, url in merged.get(chain, ())] for chain in CHAINS
+        chain: [
+            _provider(chain, name, url, http, credentials.get(chain)) for name, url in merged.get(chain, ())
+        ]
+        for chain in CHAINS
     }
 
 
@@ -134,6 +146,7 @@ class Client:
         cache_ttl: float = 60.0,
         cache: TTLCache | None = None,
         endpoints: Endpoints | None = None,
+        auth: Mapping[str, str] | None = None,
         min_request_interval: float = 1.0,
         sleep: Any = time.sleep,
         clock: Any = time.monotonic,
@@ -147,7 +160,7 @@ class Client:
             clock=clock,
         )
         self.cache = cache if cache is not None else TTLCache(cache_ttl, clock=clock)
-        self._providers = _build_providers(self.http, endpoints or {})
+        self._providers = _build_providers(self.http, endpoints or {}, auth)
 
     @property
     def providers(self) -> dict[str, list[Provider]]:
