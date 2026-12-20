@@ -212,3 +212,19 @@ def test_partial_solana_batch_error_does_not_become_zero() -> None:
     assert SOL_TWO in lookups[1].error
     assert "account unavailable" in lookups[1].error
     assert len(transport.calls) == 1
+
+
+
+def test_duplicate_solana_inputs_share_batch_result_without_claiming_cache() -> None:
+    transport = FakeTransport(handler)
+    client = make_client(transport)
+
+    lookups = client.balances([SOL, SOL_TWO, SOL], use_cache=False)
+
+    assert all(item.ok for item in lookups)
+    assert lookups[0].balance is not None
+    assert lookups[2].balance is not None
+    assert lookups[0].balance.amount == lookups[2].balance.amount
+    assert lookups[0].balance.cached is False
+    assert lookups[2].balance.cached is False
+    assert len(transport.calls) == 1
