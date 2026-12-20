@@ -61,7 +61,7 @@ $ pip install watchlab
 
 ```console
 $ watchlab --version
-watchlab 0.1.0
+watchlab 0.2.0
 ```
 
 Every Bitcoin address kind, an Ethereum address and a Solana key, checked
