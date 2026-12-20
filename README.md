@@ -193,9 +193,12 @@ node, gives an error instead of another chain's number.
 
 `--rpc CHAIN=URL` replaces a chain's public endpoints with a node you run, so
 nothing goes through anyone else's service. It can be repeated, one per chain.
+A password never goes in the URL: `WATCHLAB_<CHAIN>_RPC_AUTH` holds
+`user:password`, or `WATCHLAB_<CHAIN>_RPC_COOKIE` names a file that holds it.
 
 ```text
-$ watchlab --rpc "bitcoin=http://$(cat ~/.bitcoin/.cookie)@127.0.0.1:8332" bc1q...
+$ export WATCHLAB_BITCOIN_RPC_COOKIE="$HOME/.bitcoin/.cookie"
+$ watchlab --rpc bitcoin=http://127.0.0.1:8332 bc1q...
 $ watchlab --rpc bnb=http://127.0.0.1:8545 --chain bnb 0x...
 $ watchlab history --rpc solana=http://127.0.0.1:8899 7xKX...
 ```

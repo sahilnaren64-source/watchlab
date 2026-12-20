@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- A URL may no longer carry a username or password, in `--rpc` or in the
+  endpoint settings: a URL is shell history and a process list away from anyone
+  on the machine. A URL with credentials in it is refused by name, with the
+  variables to use instead. A node that needs a password is reached with
+  `WATCHLAB_<CHAIN>_RPC_AUTH` (the `user:password` itself) or
+  `WATCHLAB_<CHAIN>_RPC_COOKIE` (a file holding it, the shape Bitcoin Core's
+  cookie already has). The tool says which chain it applied the credential to
+  and which variable it read, and never prints the credential itself: not in
+  the table, not in `--json` (which gains an `auth` map naming only the
+  variable), and not in an error message.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added: endpoint settings (closes #4)
