@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from . import __version__
@@ -23,6 +23,7 @@ HELP = f"""watchlab {__version__}: read balances of public addresses.
 usage:
   watchlab ADDRESS [ADDRESS ...]     read balances
   watchlab validate ADDRESS [...]    check that addresses are well formed
+  watchlab [validate] --file PATH    read a watchlist (- for stdin)
   watchlab providers                 list the endpoints each chain uses
   watchlab --version
 
@@ -41,7 +42,8 @@ def _parser(command: str) -> argparse.ArgumentParser:
         ),
     )
     if command in ("balance", "validate"):
-        parser.add_argument("addresses", nargs="+", metavar="ADDRESS")
+        parser.add_argument("addresses", nargs="*", metavar="ADDRESS")
+        parser.add_argument("--file", metavar="PATH", help="read one address per line (- for stdin)")
         parser.add_argument(
             "--chain",
             choices=("bitcoin", "ethereum", "solana"),
@@ -198,6 +200,30 @@ def _run_providers(args: argparse.Namespace) -> int:
     return 0
 
 
+def _watchlist(lines: Iterable[str]) -> list[str]:
+    return [text for line in lines if (text := line.strip()) and not text.startswith("#")]
+
+
+def _addresses(args: argparse.Namespace, parser: argparse.ArgumentParser) -> list[str]:
+    addresses: list[str] = []
+    try:
+        for value in args.addresses:
+            if value == "-":
+                addresses.extend(_watchlist(sys.stdin))
+            else:
+                addresses.append(value)
+        if args.file == "-":
+            addresses.extend(_watchlist(sys.stdin))
+        elif args.file is not None:
+            with open(args.file, encoding="utf-8-sig") as source:
+                addresses.extend(_watchlist(source))
+    except (OSError, UnicodeError):
+        parser.error("cannot read watchlist as UTF-8")
+    if not addresses:
+        parser.error("provide at least one address or a non-empty watchlist")
+    return addresses
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
     if not arguments or arguments[0] in ("-h", "--help", "help"):
@@ -209,7 +235,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     command = arguments[0] if arguments[0] in ("balance", "validate", "providers") else "balance"
     rest = arguments[1:] if command == arguments[0] else arguments
-    args = _parser(command).parse_args(rest)
+    parser = _parser(command)
+    args = parser.parse_args(rest)
+    if command != "providers":
+        args.addresses = _addresses(args, parser)
 
     if command == "validate":
         return _run_validate(args)
