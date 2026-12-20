@@ -58,3 +58,17 @@ class WatchlistTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as error:
                 self.invoke("validate", *args, stdin="# only a comment")
             self.assertEqual(error.exception.code, 2)
+
+    def test_file_access_and_encoding_errors_are_distinct(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "watchlist.txt"
+            for exists in (False, True):
+                if exists:
+                    path.write_bytes(b"private-data\xff")
+                err = io.StringIO()
+                with redirect_stderr(err), self.assertRaises(SystemExit) as error:
+                    cli.main(["validate", "--file", str(path)])
+                self.assertEqual(error.exception.code, 2)
+                self.assertIn(repr(str(path)), err.getvalue())
+                self.assertEqual("UTF-8" in err.getvalue(), exists)
+                self.assertNotIn("private-data", err.getvalue())

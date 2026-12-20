@@ -217,8 +217,10 @@ def _addresses(args: argparse.Namespace, parser: argparse.ArgumentParser) -> lis
         elif args.file is not None:
             with open(args.file, encoding="utf-8-sig") as source:
                 addresses.extend(_watchlist(source))
-    except (OSError, UnicodeError):
-        parser.error("cannot read watchlist as UTF-8")
+    except OSError as error:
+        parser.error(f"cannot read watchlist {args.file!r}: {error.strerror or error}")
+    except UnicodeError:
+        parser.error(f"cannot read watchlist {args.file!r} as UTF-8")
     if not addresses:
         parser.error("provide at least one address or a non-empty watchlist")
     return addresses
