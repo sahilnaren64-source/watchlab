@@ -27,4 +27,4 @@ def test_the_public_api_is_exported() -> None:
 
     for name in watchlab.__all__:
         assert hasattr(watchlab, name), name
-    assert watchlab.__version__ == "0.1.0"
+    assert watchlab.__version__ == "0.2.0"

@@ -61,7 +61,7 @@ def offline(monkeypatch: pytest.MonkeyPatch) -> FakeTransport:
 
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["--version"]) == 0
-    assert capsys.readouterr().out.strip() == "watchlab 0.1.0"
+    assert capsys.readouterr().out.strip() == "watchlab 0.2.0"
 
 
 def test_help_without_arguments(capsys: pytest.CaptureFixture[str]) -> None:
