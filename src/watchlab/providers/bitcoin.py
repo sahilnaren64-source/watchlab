@@ -195,9 +195,13 @@ class BitcoinCoreProvider:
     # A scan reads the whole UTXO set: tens of seconds to a few minutes.
     SCAN_TIMEOUT = 600.0
 
-    def __init__(self, name: str, url: str, http: HttpClient) -> None:
+    def __init__(
+        self, name: str, url: str, http: HttpClient, headers: dict[str, str] | None = None
+    ) -> None:
         self.name = name
         self.url, self.headers = split_credentials(url)
+        if headers:
+            self.headers = {**self.headers, **headers}
         self.http = http
 
     def _scan(self, address: Address) -> dict[str, Any]:
