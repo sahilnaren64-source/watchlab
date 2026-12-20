@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 from support import (
     FakeClock,
@@ -17,6 +19,7 @@ from watchlab.http import Response
 BTC = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
 ETH = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
 SOL = "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk"
+SOL_TWO = "So11111111111111111111111111111111111111112"
 
 
 def recorded(name: str, url: str) -> Response:
@@ -32,7 +35,13 @@ def handler(method: str, url: str, body: bytes | None) -> Response:
     if "publicnode" in url or "cloudflare" in url:
         return recorded(ethereum_fixture(rpc_method(body)), url)
     if "solana" in url:
-        return recorded("solana_getBalance.json", url)
+        request = json.loads(body.decode("utf-8")) if body else {}
+        fixture = (
+            "solana_batch_getBalance.json"
+            if isinstance(request, list)
+            else "solana_getBalance.json"
+        )
+        return recorded(fixture, url)
     raise AssertionError(f"unexpected url {url}")
 
 
@@ -158,3 +167,48 @@ def test_batch_reports_each_failure_separately() -> None:
     assert lookups[1].ok is False
     assert lookups[1].error is not None
     assert lookups[2].ok is True
+
+
+def test_multiple_solana_addresses_use_one_batch_request() -> None:
+    transport = FakeTransport(handler)
+    client = make_client(transport)
+
+    lookups = client.balances([SOL, SOL_TWO])
+
+    assert all(item.ok for item in lookups)
+    assert lookups[0].balance is not None
+    assert lookups[0].balance.amount == 2601258151
+    assert lookups[1].balance is not None
+    assert lookups[1].balance.amount == 1000000000
+    assert len(transport.calls) == 1
+    request = json.loads(transport.calls[0][2].decode("utf-8"))
+    assert isinstance(request, list)
+    assert all(item["method"] == "getBalance" for item in request)
+
+
+def test_partial_solana_batch_error_does_not_become_zero() -> None:
+    def partial_handler(method: str, url: str, body: bytes | None) -> Response:
+        if "solana" not in url:
+            return handler(method, url, body)
+        payload = json.loads(fixture_bytes("solana_batch_getBalance.json").decode("utf-8"))
+        payload[0] = {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "error": {"code": -32000, "message": "account unavailable"},
+        }
+        return json_response(payload)
+
+    transport = FakeTransport(partial_handler)
+    client = make_client(transport)
+
+    lookups = client.balances([SOL, SOL_TWO])
+
+    assert lookups[0].ok is True
+    assert lookups[0].balance is not None
+    assert lookups[0].balance.amount == 2601258151
+    assert lookups[1].ok is False
+    assert lookups[1].balance is None
+    assert lookups[1].error is not None
+    assert SOL_TWO in lookups[1].error
+    assert "account unavailable" in lookups[1].error
+    assert len(transport.calls) == 1
