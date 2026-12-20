@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "watchlab"
 version = "0.2.0"
-description = "Read balances of public Bitcoin, Ethereum and Solana addresses. No keys, no signing, no derivation."
+description = "Read balances and history of public addresses on Bitcoin, seven EVM chains and Solana. No keys, no signing, no derivation."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
