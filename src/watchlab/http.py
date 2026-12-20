@@ -27,7 +27,7 @@ from decimal import Decimal
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
-USER_AGENT = "watchlab/0.1.0 (+https://github.com/simomistralii/watchlab)"
+USER_AGENT = "watchlab/0.2.0 (+https://github.com/simomistralii/watchlab)"
 
 RETRY_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 

@@ -22,7 +22,7 @@ from .client import BalanceUnavailable, Client, Lookup
 from .guard import KeyMaterialRefused, assert_no_key_material, refusal_reason
 from .providers.base import Balance, ProviderError
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "BITCOIN",
