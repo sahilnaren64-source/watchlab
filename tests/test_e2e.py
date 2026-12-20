@@ -528,17 +528,35 @@ def test_cli_refuses_a_node_that_serves_another_chain(tmp_path: Path, chains: st
 
 def test_cli_reads_bitcoin_from_your_own_core_node(tmp_path: Path, chains: str) -> None:
     host = chains.removeprefix("http://")
-    ok = run("--json", "--rpc", f"bitcoin=http://u:p@{host}/core", BTC, cwd=tmp_path)
+    auth = {**_env(), "WATCHLAB_BITCOIN_RPC_AUTH": "u:p"}
+    ok = run("--json", "--rpc", f"bitcoin=http://{host}/core", BTC, cwd=tmp_path, env=auth)
     assert ok.returncode == 0, ok.stdout + ok.stderr
-    balance = json.loads(ok.stdout)["results"][0]["balance"]
+    payload = json.loads(ok.stdout)
+    balance = payload["results"][0]["balance"]
     assert (balance["amount"], balance["height"], balance["provider"]) == (50_000_000, 870_000, "your-node")
+    assert payload["auth"] == {"bitcoin": "WATCHLAB_BITCOIN_RPC_AUTH"}
+    assert "Authentication for bitcoin read from WATCHLAB_BITCOIN_RPC_AUTH." in ok.stderr
+    assert "u:p" not in ok.stdout + ok.stderr, "a password must never be printed"
 
     denied = run(
-        "--quiet", "--retries", "0", "--rpc", f"bitcoin=http://u:wrong@{host}/core", BTC, cwd=tmp_path
+        "--quiet",
+        "--retries",
+        "0",
+        "--rpc",
+        f"bitcoin=http://{host}/core",
+        BTC,
+        cwd=tmp_path,
+        env={**_env(), "WATCHLAB_BITCOIN_RPC_AUTH": "u:wrong"},
     )
     assert denied.returncode == 1
     assert "check the RPC user and password" in denied.stdout
     assert "wrong" not in denied.stdout + denied.stderr, "a password must never be printed"
+
+    refused = run("--json", "--rpc", f"bitcoin=http://u:p@{host}/core", BTC, cwd=tmp_path)
+    assert refused.returncode == 2
+    assert "must not contain a username or password" in refused.stderr
+    assert "WATCHLAB_BITCOIN_RPC_AUTH" in refused.stderr
+    assert "u:p" not in refused.stdout + refused.stderr
 
 
 def test_cli_history_from_your_own_nodes(tmp_path: Path, chains: str) -> None:
@@ -548,7 +566,14 @@ def test_cli_history_from_your_own_nodes(tmp_path: Path, chains: str) -> None:
     payload = json.loads(sol.stdout)
     assert payload["complete"] is True and payload["items"][0]["ref"] == "4" * 88
 
-    btc = run("history", "--rpc", f"bitcoin=http://u:p@{host}/core", BTC, cwd=tmp_path)
+    btc = run(
+        "history",
+        "--rpc",
+        f"bitcoin=http://{host}/core",
+        BTC,
+        cwd=tmp_path,
+        env={**_env(), "WATCHLAB_BITCOIN_RPC_AUTH": "u:p"},
+    )
     assert btc.returncode == 0, btc.stdout + btc.stderr
     assert "unspent output" in btc.stdout and "+0.5 BTC" in btc.stdout
     assert "not its history" in btc.stdout

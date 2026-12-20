@@ -126,14 +126,18 @@ class EndpointsMeetTheChainTable(unittest.TestCase):
         self.assertEqual(data["results"][0]["balance"]["unit"], "POL")
         self.assertEqual({url for _, url, _ in http.calls}, {"http://localhost:8545"})
 
-    def test_rpc_wins_over_the_setting_and_is_shown_without_its_password(self):
+    def test_rpc_wins_over_the_setting_and_never_carries_a_password(self):
         http = FakeTransport(self.evm("0x38"))
-        env = {"WATCHLAB_BNB_ENDPOINTS": "env=http://localhost:1111"}
-        status = self.invoke(env, http, "--chain", "bnb", "--rpc", "bnb=http://u:hunter2@localhost:2222", ETH)
+        env = {
+            "WATCHLAB_BNB_ENDPOINTS": "env=http://localhost:1111",
+            "WATCHLAB_BNB_RPC_AUTH": "u:hunter2",
+        }
+        status = self.invoke(env, http, "--chain", "bnb", "--rpc", "bnb=http://localhost:2222", ETH)
         self.assertEqual(status, 0)
         self.assertEqual({url for _, url, _ in http.calls}, {"http://localhost:2222"})
         self.assertIn("your-node (http://localhost:2222)", self.out.getvalue())
         self.assertEqual(self.out.getvalue().count("trusted"), 1)
+        self.assertIn("Authentication for bnb read from WATCHLAB_BNB_RPC_AUTH.", self.err.getvalue())
         self.assertNotIn("hunter2", self.out.getvalue() + self.err.getvalue())
 
     def test_history_names_a_custom_endpoint(self):

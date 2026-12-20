@@ -536,7 +536,7 @@ def test_cli_rpc_options_are_parsed(offline: list[Any]) -> None:
         [
             "--quiet",
             "--rpc",
-            "bitcoin=http://u:p@127.0.0.1:8332",
+            "bitcoin=http://127.0.0.1:8332",
             "--rpc",
             "BTC=esplora+https://my.example/api",
             "--rpc",
@@ -545,7 +545,7 @@ def test_cli_rpc_options_are_parsed(offline: list[Any]) -> None:
         ]
     )
     assert offline[0].rpc == [
-        ("bitcoin", "core+http://u:p@127.0.0.1:8332"),
+        ("bitcoin", "core+http://127.0.0.1:8332"),
         ("bitcoin", "esplora+https://my.example/api"),
         ("bnb", "http://127.0.0.1:8545"),
     ]
