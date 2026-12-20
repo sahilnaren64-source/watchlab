@@ -291,7 +291,6 @@ class Client:
                 pass
 
         results: list[Lookup] = []
-        seen_batched: set[str] = set()
         for text, address, error, refused in prepared:
             if address is None:
                 results.append(Lookup(input=text, error=error, refused=refused))
@@ -300,11 +299,7 @@ class Client:
             if address.chain == "solana" and address.value in batch_values:
                 value = batch_values[address.value]
                 if isinstance(value, Balance):
-                    balance = value
-                    if address.value in seen_batched:
-                        balance = value.with_cache_flag(True)
-                    seen_batched.add(address.value)
-                    results.append(Lookup(input=text, address=address, balance=balance))
+                    results.append(Lookup(input=text, address=address, balance=value))
                 else:
                     results.append(Lookup(input=text, address=address, error=value))
                 continue
