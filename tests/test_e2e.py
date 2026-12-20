@@ -557,3 +557,14 @@ def test_cli_history_from_your_own_nodes(tmp_path: Path, chains: str) -> None:
     assert evm.returncode == 0, evm.stdout + evm.stderr
     assert "7 transactions sent in total" in evm.stdout
     assert "nothing in that range" in evm.stdout
+
+
+def test_an_endpoint_setting_points_a_chain_at_your_node(tmp_path: Path, chains: str) -> None:
+    env = _env(WATCHLAB_BNB_ENDPOINTS=f"mine={chains}/bnb")
+    result = run("--chain", "bnb", "--quiet", ETH, cwd=tmp_path, env=env)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"mine ({chains}/bnb)" in result.stdout
+    assert result.stdout.count("trusted for the numbers it returns") == 1
+    bad = run("--chain", "bnb", ETH, cwd=tmp_path, env=_env(WATCHLAB_BNB_ENDPOINTS="mine=ftp://x"))
+    assert bad.returncode == 2
+    assert "WATCHLAB_BNB_ENDPOINTS" in bad.stderr

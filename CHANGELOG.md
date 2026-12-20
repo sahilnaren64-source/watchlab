@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added: endpoint settings (closes #4)
+
+- `WATCHLAB_<CHAIN>_ENDPOINTS` (comma-separated `name=url` pairs) replaces a
+  chain's default endpoints for every chain in the table, by Ashiq Ahosun Dip
+  (#11), carried onto the nine-chain table. A balance or history read from a
+  configured endpoint names that endpoint and carries one trust notice; JSON
+  adds `endpoint` and `notice`. `--rpc` wins over the setting for its chain,
+  and its URL is printed without any password.
+
 ### Added: more chains, your own node, history
 
 - Seven EVM chains from one table (`src/watchlab/chains.py`): Ethereum, BNB

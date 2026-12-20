@@ -19,6 +19,8 @@
         "decimals": {"type": "integer", "minimum": 0},
         "sent_count": {"type": ["integer", "null"], "minimum": 0, "description": "EVM only: transactions this address has sent, ever (its nonce)."},
         "observed_at": {"type": "string"},
+        "endpoint": {"type": "string", "description": "Present when the answer came from an endpoint you configured (--rpc or WATCHLAB_<CHAIN>_ENDPOINTS), without any password."},
+        "notice": {"type": "string"},
         "items": {
           "type": "array",
           "items": {

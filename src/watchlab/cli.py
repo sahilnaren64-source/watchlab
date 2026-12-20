@@ -12,9 +12,13 @@ from typing import Any
 from . import __version__
 from . import chains as chain_table
 from .client import CORE_PREFIX, DEFAULT_ENDPOINTS, ESPLORA_PREFIX, BalanceUnavailable, Client, Lookup
+from .endpoints import overrides
 from .guard import KeyMaterialRefused, join_word_runs, shown
 from .http import printable
 from .providers import format_amount
+from .providers.bitcoin import split_credentials
+
+TRUST = "A custom endpoint is trusted for the numbers it returns."
 
 NOTE = (
     "Balances come from public endpoints and can lag or be wrong. A balance is "
@@ -262,15 +266,34 @@ def _client(args: argparse.Namespace) -> Client:
     A single seam, so tests can hand the CLI a recorded-response client and
     prove the command line works with no network.
     """
-    endpoints: dict[str, list[tuple[str, str]]] = {}
-    for chain, url in getattr(args, "rpc", []):
-        endpoints.setdefault(chain, []).append(("your-node", url))
     return Client(
+        endpoints=_endpoints(args),
         timeout=args.timeout,
         max_retries=args.retries,
         cache_ttl=getattr(args, "cache_ttl", 60.0),
-        endpoints=endpoints,
     )
+
+
+def _shown_url(url: str) -> str:
+    """A custom endpoint as it may be printed: no core+/esplora+ prefix, no password."""
+    return split_credentials(url.removeprefix(CORE_PREFIX).removeprefix(ESPLORA_PREFIX))[0]
+
+
+def _custom_sources(args: argparse.Namespace) -> dict[tuple[str, str], str]:
+    """(chain, provider name) -> printable URL, for every endpoint the user configured."""
+    return {
+        (chain, name): _shown_url(url) for chain, items in _endpoints(args).items() for name, url in items
+    }
+
+
+def _endpoints(args: argparse.Namespace) -> dict[str, list[tuple[str, str]]]:
+    """WATCHLAB_<CHAIN>_ENDPOINTS settings, then --rpc, which wins for its chain."""
+    endpoints = {chain: list(items) for chain, items in getattr(args, "endpoints", {}).items()}
+    rpc: dict[str, list[tuple[str, str]]] = {}
+    for chain, url in getattr(args, "rpc", []):
+        rpc.setdefault(chain, []).append(("your-node", url))
+    endpoints.update(rpc)
+    return endpoints
 
 
 def _run_balance(args: argparse.Namespace) -> int:
@@ -281,10 +304,28 @@ def _run_balance(args: argparse.Namespace) -> int:
         provider=args.provider,
         use_cache=not args.no_cache,
     )
+    sources = _custom_sources(args)
+    urls = [
+        sources.get((item.balance.chain, item.balance.provider)) if item.balance else None
+        for item in lookups
+    ]
     if args.json:
-        print(json.dumps({"results": [item.to_dict() for item in lookups]}, indent=2))
+        results = [item.to_dict() for item in lookups]
+        for url, result in zip(urls, results, strict=True):
+            if url:
+                result["balance"]["endpoint"] = url
+        payload: dict[str, Any] = {"results": results}
+        if any(urls):
+            payload["notice"] = TRUST
+        print(json.dumps(payload, indent=2))
     else:
-        print(_table(("CHAIN", "KIND", "ADDRESS", "BALANCE", "PROVIDER"), _balance_rows(lookups)))
+        rows = _balance_rows(lookups)
+        for url, row in zip(urls, rows, strict=True):
+            if url:
+                row[-1] += f" ({url})"
+        print(_table(("CHAIN", "KIND", "ADDRESS", "BALANCE", "PROVIDER"), rows))
+        if any(urls):
+            print(TRUST)
         if not args.quiet:
             print(NOTE, file=sys.stderr)
     return 0 if all(item.ok for item in lookups) else 1
@@ -347,11 +388,15 @@ def _run_history(args: argparse.Namespace) -> int:
             print(f"{printable(shown(args.address), 120)}: {exc}")
         return 1
 
+    url = _custom_sources(args).get((history.chain, history.provider))
     if args.json:
-        print(json.dumps({**history.to_dict(), "ok": True}, indent=2))
+        extra = {"endpoint": url, "notice": TRUST} if url else {}
+        print(json.dumps({**history.to_dict(), **extra, "ok": True}, indent=2))
         return 0
     print(f"{history.chain}  {history.address}")
-    print(f"source: {history.source} ({history.provider})")
+    print(f"source: {history.source} ({history.provider}{', ' + url if url else ''})")
+    if url:
+        print(TRUST)
     print(f"covers: {history.coverage}")
     if not history.items:
         print("nothing in that range")
@@ -384,7 +429,7 @@ def _run_providers(args: argparse.Namespace) -> int:
     rows = [
         [chain, name, endpoint]
         for chain in chain_table.ALL_CHAINS
-        for name, endpoint in DEFAULT_ENDPOINTS[chain]
+        for name, endpoint in args.endpoints.get(chain, DEFAULT_ENDPOINTS[chain])
     ]
     if args.json:
         print(
@@ -448,6 +493,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if command == "validate":
         return _run_validate(args)
+    try:
+        args.endpoints = overrides()
+    except ValueError as error:
+        parser.error(str(error))
     if command == "history":
         return _run_history(args)
     if command == "providers":

@@ -207,6 +207,14 @@ $ watchlab history --rpc solana=http://127.0.0.1:8899 7xKX...
 | EVM chains | any Ethereum JSON-RPC URL (Geth, Erigon, Nethermind, Reth, bsc, bor, ...) | `eth_chainId`, `eth_getBalance`, `eth_getTransactionCount`, `eth_getLogs` |
 | Solana | any Solana JSON-RPC URL | `getBalance`, `getSignaturesForAddress`, `getTransaction` |
 
+To set an endpoint once instead of on every command, use
+`WATCHLAB_<CHAIN>_ENDPOINTS` with comma-separated `name=url` pairs, for
+example `WATCHLAB_BNB_ENDPOINTS='mine=http://127.0.0.1:8545'`; `--rpc` wins
+for its chain. Every balance that came from an endpoint you configured is
+printed with that endpoint's URL and a one-line reminder that it is trusted
+for the numbers it returns. [docs/providers.md](docs/providers.md) has the
+rules for the setting.
+
 The password is moved out of the URL into an `Authorization` header and is
 never printed, not even in an error. It is still on your command line, where
 other users of the machine can see it in the process list; the cookie file is
