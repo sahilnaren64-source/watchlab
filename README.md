@@ -112,6 +112,9 @@ Options:
 | `--cache-ttl SECONDS` | reuse a balance for this long, default 60 |
 | `--no-cache` | ignore and do not fill the cache |
 
+The JSON output from `watchlab --json` and `watchlab validate --json` follows the
+[JSON Schema](docs/schema.json).
+
 Exit codes: `0` every address produced a balance, `1` something was refused,
 invalid or unavailable, `2` usage error.
 
